@@ -1,0 +1,24 @@
+const $ = id => document.getElementById(id);
+const api = async (path, options={}) => {
+ const response = await fetch(path,{credentials:"same-origin",headers:{"content-type":"application/json",...(options.headers||{})},...options});
+ const data = await response.json().catch(()=>({}));
+ if(!response.ok) throw new Error(data.error || "Request failed");
+ return data;
+};
+function message(text, bad=false){$("authMessage").textContent=text;$("authMessage").className=bad?"notice error":"notice";}
+function showAuth(setup=false){$("authView").hidden=false;$("appView").hidden=true;$("loginForm").hidden=setup;$("setupForm").hidden=!setup;$("authTitle").textContent=setup?"Create Admin Account":"Admin Login";$("authHint").textContent=setup?"First-time setup. This can only be done once.":"Sign in to manage your products and inventory.";}
+function showApp(){ $("authView").hidden=true;$("appView").hidden=false;loadProducts(); }
+async function check(){try{await api("/api/admin/session");showApp();}catch{try{const s=await api("/api/admin/setup-status");showAuth(s.setupRequired);}catch{showAuth(false);message("Admin service abhi configure nahi hua.",true);}}}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("/api/admin/login",{method:"POST",body:JSON.stringify({email:$("loginEmail").value,password:$("loginPassword").value})});showApp();}catch(err){message(err.message,true);}});
+$("setupForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("/api/admin/setup",{method:"POST",body:JSON.stringify({email:$("setupEmail").value,setupToken:$("setupToken").value,password:$("setupPassword").value})});showApp();}catch(err){message(err.message,true);}});
+$("logoutBtn").onclick=async()=>{try{await api("/api/admin/logout",{method:"POST",body:"{}"});}finally{showAuth(false);}};
+let products=[];
+async function loadProducts(){try{products=await api("/api/admin/products");render();}catch(e){$("productList").textContent=e.message;}}
+function render(){const q=$("searchProducts").value.toLowerCase();const list=products.filter(p=>p.name.toLowerCase().includes(q));$("productList").innerHTML=list.length?list.map(p=>`<article class="product-row"><div class="thumb">${p.images[0]?'<img src="'+escapeHtml(p.images[0])+'" alt="">':'<span>KV</span>'}</div><div class="product-info"><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.category)} · Rs. ${Number(p.price).toLocaleString("en-PK")} · Stock: ${p.stock}</small></div><span class="status ${p.published?'live':'draft'}">${p.published?'Published':'Draft'}</span><button class="ghost edit" data-id="${escapeHtml(p.id)}">Edit</button><button class="danger delete" data-id="${escapeHtml(p.id)}">Delete</button></article>`).join(""):'<div class="empty">No products found. Add your first product.</div>';}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("searchProducts").oninput=render;
+function edit(p={}){$("editor").hidden=false;$("editorTitle").textContent=p.id?"Edit Product":"Add Product";$("productId").value=p.id||"";$("name").value=p.name||"";$("price").value=p.price??"";$("oldPrice").value=p.oldPrice??"";$("category").value=p.category||"Sneakers";$("gender").value=p.gender||"Unisex";$("sizes").value=(p.sizes||[]).join(", ");$("stock").value=p.stock??1;$("badge").value=p.badge||"";$("images").value=(p.images||[]).join("\n");$("desc").value=p.desc||"";$("published").checked=!!p.published;$("editor").scrollIntoView({behavior:"smooth"});}
+$("newProductBtn").onclick=()=>edit();$("closeEditor").onclick=$("cancelEdit").onclick=()=>{$("editor").hidden=true;};
+$("productList").addEventListener("click",async e=>{const id=e.target.dataset.id;if(!id)return;const p=products.find(x=>x.id===id);if(e.target.classList.contains("edit"))edit(p);if(e.target.classList.contains("delete")&&confirm("Is product ko permanently delete karna hai?")){try{await api("/api/admin/products/"+encodeURIComponent(id),{method:"DELETE",body:"{}"});await loadProducts();}catch(err){alert(err.message);}}});
+$("productForm").addEventListener("submit",async e=>{e.preventDefault();const id=$("productId").value;const p={id:id||undefined,name:$("name").value.trim(),price:Number($("price").value),oldPrice:$("oldPrice").value?Number($("oldPrice").value):null,category:$("category").value,gender:$("gender").value,sizes:$("sizes").value.split(",").map(x=>x.trim()).filter(Boolean),stock:Number($("stock").value)||0,badge:$("badge").value.trim(),images:$("images").value.split("\n").map(x=>x.trim()).filter(Boolean),desc:$("desc").value.trim(),published:$("published").checked};try{await api(id?"/api/admin/products/"+encodeURIComponent(id):"/api/admin/products",{method:id?"PUT":"POST",body:JSON.stringify(p)});$("editor").hidden=true;await loadProducts();alert("Product save ho gaya.");}catch(err){alert(err.message);}});
+check();
