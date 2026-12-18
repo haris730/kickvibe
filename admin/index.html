@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kick Vibes Admin</title><link rel="stylesheet" href="admin.css"></head>
+<body><main class="shell">
+<header><a class="brand" href="../index.html">KICK <span>VIBES</span></a><span class="tag">STORE CONTROL PANEL</span></header>
+<section id="authView" class="panel">
+ <div class="eyebrow">SECURE ACCESS</div><h1 id="authTitle">Admin Login</h1><p class="muted" id="authHint">Sign in to manage your products and inventory.</p>
+ <form id="loginForm"><label>Email<input id="loginEmail" type="email" autocomplete="username" required></label><label>Password<input id="loginPassword" type="password" autocomplete="current-password" required></label><button class="primary">Sign In</button></form>
+ <form id="setupForm" hidden><label>Admin email<input id="setupEmail" type="email" required></label><label>One-time setup code<input id="setupToken" type="password" required></label><label>Create password (minimum 12 characters)<input id="setupPassword" type="password" minlength="12" required></label><button class="primary">Create Admin Account</button></form>
+ <p class="notice" id="authMessage" role="status"></p>
+</section>
+<section id="appView" hidden>
+ <div class="topline"><div><div class="eyebrow">YOUR STORE</div><h1>Products</h1><p class="muted">Add, update, publish or hide your products.</p></div><button id="logoutBtn" class="ghost">Sign Out</button></div>
+ <div class="toolbar"><input id="searchProducts" placeholder="Search products..."><button id="newProductBtn" class="primary">+ Add Product</button></div>
+ <div id="productList" class="product-list"></div>
+ <section id="editor" class="panel editor" hidden><div class="editor-head"><div><div class="eyebrow">PRODUCT EDITOR</div><h2 id="editorTitle">Add Product</h2></div><button id="closeEditor" class="ghost">Close</button></div>
+ <form id="productForm">
+  <input id="productId" type="hidden">
+  <div class="fields">
+   <label class="wide">Product name<input id="name" required maxlength="120"></label>
+   <label>Price (PKR)<input id="price" type="number" min="0" required></label><label>Old price (optional)<input id="oldPrice" type="number" min="0"></label>
+   <label>Category<select id="category"><option>Sneakers</option><option>Casual Shoes</option><option>Men's Shoes</option><option>Women's Shoes</option><option>Thrift Shoes</option></select></label>
+   <label>Gender<select id="gender"><option>Unisex</option><option>Men</option><option>Women</option></select></label>
+   <label>Sizes (comma separated)<input id="sizes" placeholder="7, 8, 9, 10" required></label><label>Stock quantity<input id="stock" type="number" min="0" value="1"></label>
+   <label>Badge<input id="badge" placeholder="New / Sale / Thrift"></label>
+   <label class="wide">Image URLs (one per line)<textarea id="images" rows="4" placeholder="https://... or kv-001.jpg"></textarea><small>Filhal image URL ya website ke existing image filename use karein.</small></label>
+   <label class="wide">Description<textarea id="desc" rows="4"></textarea></label>
+   <label class="check"><input id="published" type="checkbox"> Publish on public website</label>
+  </div><div class="actions"><button class="primary">Save Product</button><button type="button" id="cancelEdit" class="ghost">Cancel</button></div>
+ </form></section>
+</section>
+<footer>Kick Vibes · Admin area · Your public store design stays unchanged.</footer></main><script src="admin.js"></script></body></html>
