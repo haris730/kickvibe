@@ -95,7 +95,7 @@ async function handle(request, env) {
     const input = await bodyJson(request);
     const total = await env.DB.prepare("SELECT COUNT(*) AS total FROM admin_users").first();
     if (Number(total?.total || 0) !== 0) return json({ error: "Admin setup has already been completed." }, 409);
-    if (!env.ADMIN_EMAIL || !env.ADMIN_SETUP_TOKEN || !safeEqual(input?.setupToken, env.ADMIN_SETUP_TOKEN)) return json({ error: "Setup code is incorrect." }, 403);
+    if (!env.SESSION_SECRET) return json({ error: "Admin session secret is not configured." }, 503);\n    if (!env.ADMIN_EMAIL || !env.ADMIN_SETUP_TOKEN || !safeEqual(input?.setupToken, env.ADMIN_SETUP_TOKEN)) return json({ error: "Setup code is incorrect." }, 403);
     const email = String(input?.email || "").trim().toLowerCase();
     const password = String(input?.password || "");
     if (email !== String(env.ADMIN_EMAIL).trim().toLowerCase()) return json({ error: "Use the authorized admin email." }, 400);
