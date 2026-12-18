@@ -109,6 +109,7 @@ async function handle(request, env) {
   }
   if (path === "/api/admin/login" && method === "POST") {
     if (!isSameOrigin(request)) return json({ error: "Origin rejected." }, 403);
+    if (!env.SESSION_SECRET || !env.ADMIN_EMAIL) return json({ error: "Admin secrets are not configured." }, 503);
     const input = await bodyJson(request);
     const email = String(input?.email || "").trim().toLowerCase();
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
