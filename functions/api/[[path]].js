@@ -1,3 +1,4 @@
+// Keep the Preview API deployment in sync with the admin diagnostic UI.
 const COOKIE = "kv_admin_session";
 const SESSION_SECONDS = 8 * 60 * 60;
 const encoder = new TextEncoder();
