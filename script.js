@@ -19,7 +19,7 @@ const WHATSAPP_NUMBER = "923342667723";
    Swap "image" values with your real product photo URLs/paths.
    Prices are in PKR (Rs.) — edit as needed.
 ---------------------------------------------------------- */
-const PRODUCTS = [
+let PRODUCTS = [
   { id:"kv-001", name:"Nova Runner Sneakers", category:"Sneakers", gender:"Men", sizes:[7,8,9,10,11], price:6500, oldPrice:8500, badge:"Sale", images:["kv-001.jpg","kv-001.jpg","kv-001.jpg"], desc:"A clean low-top runner built for daily wear — breathable mesh upper, cushioned sole, and a neutral colourway that pairs with everything." },
   { id:"kv-002", name:"Urban Street Hi-Tops", category:"Sneakers", gender:"Men", sizes:[8,9,10,11,12], price:7200, badge:"New", images:["kv-002.jpg","kv-002.jpg","kv-002.jpg"], desc:"High-top silhouette with reinforced ankle support and a chunky outsole for extra street presence." },
   { id:"kv-003", name:"Classic Canvas Slip-Ons", category:"Casual Shoes", gender:"Unisex", sizes:[6,7,8,9,10], price:3200, badge:"", images:["kv-003.jpg","kv-003.jpg","kv-003.jpg"], desc:"Lightweight canvas slip-ons for effortless everyday wear. Easy on, easy off, endlessly comfortable." },
@@ -591,7 +591,22 @@ function initHeroVideoPlaylist(){
   });
 }
 
-document.addEventListener("DOMContentLoaded", ()=>{
+document.addEventListener("DOMContentLoaded", async ()=>{
+  // Keep the existing catalogue intact, then add products published from the admin database.
+  // If the API is unavailable, the current static catalogue continues to work as before.
+  try {
+    const response = await fetch("/api/products", { cache:"no-store" });
+    if(response.ok){
+      const liveProducts = await response.json();
+      if(Array.isArray(liveProducts)){
+        const existingIds = new Set(PRODUCTS.map(p=>String(p.id)));
+        PRODUCTS = PRODUCTS.concat(liveProducts.filter(p=>p && !existingIds.has(String(p.id))));
+      }
+    }
+  } catch(error) {
+    console.warn("Kick Vibes live products unavailable; using the existing catalogue.", error);
+  }
+
   initHeader();
   initHero3D();
   initHeroVideoPlaylist();
