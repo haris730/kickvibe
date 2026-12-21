@@ -22,7 +22,8 @@
    <label>Gender<select id="gender"><option>Unisex</option><option>Men</option><option>Women</option></select></label>
    <label>Sizes (comma separated)<input id="sizes" placeholder="7, 8, 9, 10" required></label><label>Stock quantity<input id="stock" type="number" min="0" value="1"></label>
    <label>Badge<input id="badge" placeholder="New / Sale / Thrift"></label>
-   <label class="wide">Image URLs (one per line)<textarea id="images" rows="4" placeholder="https://... or kv-001.jpg"></textarea><small>Filhal image URL ya website ke existing image filename use karein.</small></label>
+   <label class="wide">Upload product images<input id="imageFiles" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple><small>Computer se JPG, PNG, WEBP ya GIF select karein. Har image maximum 5 MB.</small><button type="button" id="uploadImagesBtn" class="ghost">Upload Selected Images</button><small id="uploadStatus" role="status"></small></label>
+   <label class="wide">Image URLs (one per line)<textarea id="images" rows="4" placeholder="Uploaded image links yahan automatically add honge."></textarea><small>Upload ke baad links khud yahan aa jayenge. Purane image URLs bhi yahan reh sakte hain.</small></label>
    <label class="wide">Description<textarea id="desc" rows="4"></textarea></label>
    <label class="check"><input id="published" type="checkbox"> Publish on public website</label>
   </div><div class="actions"><button class="primary">Save Product</button><button type="button" id="cancelEdit" class="ghost">Cancel</button></div>

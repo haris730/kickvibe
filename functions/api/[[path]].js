@@ -156,6 +156,41 @@ async function handle(request, env) {
     const session = await requireAdmin(request, env);
     if (!session) return json({ error: "Login required." }, 401);
 
+    if (path === "/api/admin/upload" && method === "POST") {
+      if (!env.GITHUB_TOKEN) return json({ error: "Image upload abhi configure nahi hua. GitHub token secret set karein." }, 503);
+      let form;
+      try { form = await request.formData(); } catch { return json({ error: "Image file receive nahi hui." }, 400); }
+      const file = form.get("file");
+      if (!file || typeof file.arrayBuffer !== "function") return json({ error: "Pehle image select karein." }, 400);
+      const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+      if (!allowed.has(file.type)) return json({ error: "Sirf JPG, PNG, WEBP ya GIF image upload karein." }, 400);
+      if (file.size < 1 || file.size > 5 * 1024 * 1024) return json({ error: "Image size 5 MB se kam honi chahiye." }, 400);
+      const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" })[file.type];
+      const original = String(file.name || "product-image").replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "").slice(0, 45) || "product-image";
+      const filename = Date.now() + "-" + crypto.randomUUID().slice(0, 8) + "-" + original + "." + ext;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const content = btoa(binary);
+      const githubUrl = "https://api.github.com/repos/haris730/kickvibe/contents/uploads/products/" + filename;
+      const uploaded = await fetch(githubUrl, {
+        method: "PUT",
+        headers: {
+          "authorization": "Bearer " + env.GITHUB_TOKEN,
+          "accept": "application/vnd.github+json",
+          "content-type": "application/json",
+          "x-github-api-version": "2022-11-28"
+        },
+        body: JSON.stringify({ message: "Upload product image " + filename, content, branch: "product-images" })
+      });
+      const result = await uploaded.json().catch(() => ({}));
+      if (!uploaded.ok) {
+        console.error("Kick Vibes image upload failed", uploaded.status, result?.message || "GitHub API error");
+        return json({ error: uploaded.status === 401 || uploaded.status === 403 ? "GitHub token ya uski Contents permission check karein." : "Image upload nahi ho saki. Dobara try karein." }, 502);
+      }
+      return json({ ok: true, url: "https://raw.githubusercontent.com/haris730/kickvibe/product-images/uploads/products/" + filename, name: filename }, 201);
+    }
+
     if (path === "/api/admin/products" && method === "GET") {
       const { results } = await env.DB.prepare("SELECT * FROM products ORDER BY created_at DESC").all();
       return json(results.map(productOut));
