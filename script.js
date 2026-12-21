@@ -600,7 +600,7 @@ document.addEventListener("DOMContentLoaded", async ()=>{
       const liveProducts = await response.json();
       if(Array.isArray(liveProducts)){
         const existingIds = new Set(PRODUCTS.map(p=>String(p.id)));
-        PRODUCTS = PRODUCTS.concat(liveProducts.filter(p=>p && !existingIds.has(String(p.id))));
+        PRODUCTS = liveProducts.filter(p=>p && !existingIds.has(String(p.id))).concat(PRODUCTS);
       }
     }
   } catch(error) {
