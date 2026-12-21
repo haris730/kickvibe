@@ -5,12 +5,19 @@ const api = async (path, options={}) => {
  if(!response.ok) throw new Error((data.error || "Request failed") + (data.diagnostic ? " (" + data.diagnostic + ")" : ""));
  return data;
 };
+async function derivePasswordHash(password, salt) {
+ const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+ const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:decodeB64url(salt),iterations:310000,hash:"SHA-256"},key,256);
+ return encodeB64url(new Uint8Array(bits));
+}
+function encodeB64url(bytes){let s="";for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");}
+function decodeB64url(value){const b=value.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(b+"=".repeat((4-b.length%4)%4)),c=>c.charCodeAt(0));}
 function message(text, bad=false){$("authMessage").textContent=text;$("authMessage").className=bad?"notice error":"notice";}
 function showAuth(setup=false){$("authView").hidden=false;$("appView").hidden=true;$("loginForm").hidden=setup;$("setupForm").hidden=!setup;$("authTitle").textContent=setup?"Create Admin Account":"Admin Login";$("authHint").textContent=setup?"First-time setup. This can only be done once.":"Sign in to manage your products and inventory.";}
 function showApp(){ $("authView").hidden=true;$("appView").hidden=false;loadProducts(); }
 async function check(){try{await api("/api/admin/session");showApp();}catch{try{const s=await api("/api/admin/setup-status");showAuth(s.setupRequired);}catch{showAuth(false);message("Admin service abhi configure nahi hua.",true);}}}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("/api/admin/login",{method:"POST",body:JSON.stringify({email:$("loginEmail").value,password:$("loginPassword").value})});showApp();}catch(err){message(err.message,true);}});
-$("setupForm").addEventListener("submit",async e=>{e.preventDefault();try{await api("/api/admin/setup",{method:"POST",body:JSON.stringify({email:$("setupEmail").value,setupToken:$("setupToken").value,password:$("setupPassword").value})});showApp();}catch(err){message(err.message,true);}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();try{const email=$("loginEmail").value.trim().toLowerCase();const saltData=await api("/api/admin/login-salt?email="+encodeURIComponent(email));const passwordHash=await derivePasswordHash($("loginPassword").value,saltData.salt);await api("/api/admin/login",{method:"POST",body:JSON.stringify({email,passwordHash})});showApp();}catch(err){message(err.message,true);}});
+$("setupForm").addEventListener("submit",async e=>{e.preventDefault();try{const saltBytes=crypto.getRandomValues(new Uint8Array(16));const salt=encodeB64url(saltBytes);const passwordHash=await derivePasswordHash($("setupPassword").value,salt);await api("/api/admin/setup",{method:"POST",body:JSON.stringify({email:$("setupEmail").value,setupToken:$("setupToken").value,salt,passwordHash})});showApp();}catch(err){message(err.message,true);}});
 $("logoutBtn").onclick=async()=>{try{await api("/api/admin/logout",{method:"POST",body:"{}"});}finally{showAuth(false);}};
 let products=[];
 async function loadProducts(){try{products=await api("/api/admin/products");render();}catch(e){$("productList").textContent=e.message;}}
