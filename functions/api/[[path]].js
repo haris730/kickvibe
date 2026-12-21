@@ -124,7 +124,7 @@ async function handle(request, env) {
     const input = await bodyJson(request);
     const email = String(input?.email || "").trim().toLowerCase();
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    const ipHash = b64url(await crypto.subtle.digest("SHA-256", encoder.encode(ip)));
+    const ipHash = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(ip))));
     const now = Math.floor(Date.now()/1000);
     const attempt = await env.DB.prepare("SELECT attempts,locked_until FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).first();
     if (attempt && Number(attempt.locked_until) > now) return json({ error: "Too many attempts. Please wait 15 minutes." }, 429);
