@@ -25,6 +25,29 @@ function render(){const q=$("searchProducts").value.toLowerCase();const list=pro
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 $("searchProducts").oninput=render;
 function edit(p={}){$("editor").hidden=false;$("editorTitle").textContent=p.id?"Edit Product":"Add Product";$("productId").value=p.id||"";$("name").value=p.name||"";$("price").value=p.price??"";$("oldPrice").value=p.oldPrice??"";$("category").value=p.category||"Sneakers";$("gender").value=p.gender||"Unisex";$("sizes").value=(p.sizes||[]).join(", ");$("stock").value=p.stock??1;$("badge").value=p.badge||"";$("images").value=(p.images||[]).join("\n");$("desc").value=p.desc||"";$("published").checked=!!p.published;$("editor").scrollIntoView({behavior:"smooth"});}
+$("uploadImagesBtn").onclick=async()=>{
+ const files=Array.from($("imageFiles").files||[]);
+ if(!files.length){$("uploadStatus").textContent="Pehle image select karein.";return;}
+ const existing=$("images").value.split("\n").map(x=>x.trim()).filter(Boolean);
+ if(existing.length+files.length>9){$("uploadStatus").textContent="Ek product mein maximum 9 images ho sakti hain.";return;}
+ $("uploadImagesBtn").disabled=true;
+ let added=0;
+ try{
+  for(const file of files){
+   $("uploadStatus").textContent="Uploading "+(added+1)+"/"+files.length+"...";
+   const form=new FormData();form.append("file",file);
+   const response=await fetch("/api/admin/upload",{method:"POST",credentials:"same-origin",body:form});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||"Image upload failed.");
+   existing.push(data.url);added++;
+   $("images").value=existing.join("\n");
+  }
+  $("uploadStatus").textContent=added+" image(s) upload ho gayi. Ab Save Product dabayein.";
+  $("imageFiles").value="";
+ }catch(err){
+  $("uploadStatus").textContent=added+" image(s) upload hui; baqi upload nahi hui. "+err.message;
+ }finally{$("uploadImagesBtn").disabled=false;}
+};
 $("newProductBtn").onclick=()=>edit();$("closeEditor").onclick=$("cancelEdit").onclick=()=>{$("editor").hidden=true;};
 $("productList").addEventListener("click",async e=>{const id=e.target.dataset.id;if(!id)return;const p=products.find(x=>x.id===id);if(e.target.classList.contains("edit"))edit(p);if(e.target.classList.contains("delete")&&confirm("Is product ko permanently delete karna hai?")){try{await api("/api/admin/products/"+encodeURIComponent(id),{method:"DELETE",body:"{}"});await loadProducts();}catch(err){alert(err.message);}}});
 $("productForm").addEventListener("submit",async e=>{e.preventDefault();const id=$("productId").value;const p={id:id||undefined,name:$("name").value.trim(),price:Number($("price").value),oldPrice:$("oldPrice").value?Number($("oldPrice").value):null,category:$("category").value,gender:$("gender").value,sizes:$("sizes").value.split(",").map(x=>x.trim()).filter(Boolean),stock:Number($("stock").value)||0,badge:$("badge").value.trim(),images:$("images").value.split("\n").map(x=>x.trim()).filter(Boolean),desc:$("desc").value.trim(),published:$("published").checked};try{await api(id?"/api/admin/products/"+encodeURIComponent(id):"/api/admin/products",{method:id?"PUT":"POST",body:JSON.stringify(p)});$("editor").hidden=true;await loadProducts();alert("Product save ho gaya.");}catch(err){alert(err.message);}});
