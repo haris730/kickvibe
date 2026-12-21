@@ -166,7 +166,7 @@ async function handle(request, env) {
       if (!allowed.has(file.type)) return json({ error: "Sirf JPG, PNG, WEBP ya GIF image upload karein." }, 400);
       if (file.size < 1 || file.size > 5 * 1024 * 1024) return json({ error: "Image size 5 MB se kam honi chahiye." }, 400);
       const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" })[file.type];
-      const original = String(file.name || "product-image").replace(/\\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "").slice(0, 45) || "product-image";
+      const original = String(file.name || "product-image").replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "").slice(0, 45) || "product-image";
       const filename = Date.now() + "-" + crypto.randomUUID().slice(0, 8) + "-" + original + "." + ext;
       const bytes = new Uint8Array(await file.arrayBuffer());
       let binary = "";
