@@ -65,7 +65,7 @@ function validProduct(p) {
   return p && typeof p.name === "string" && p.name.trim().length > 0 &&
     Number.isFinite(Number(p.price)) && Number(p.price) >= 0 &&
     Array.isArray(p.sizes) && Array.isArray(p.images) &&
-    p.images.length <= 8 && p.sizes.length <= 20 &&
+    p.images.length <= 9 && p.sizes.length <= 20 &&
     p.images.every(x => typeof x === "string" && x.length <= 2048) &&
     p.sizes.every(x => String(x).length <= 12);
 }
