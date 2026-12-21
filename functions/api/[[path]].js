@@ -1,4 +1,3 @@
-import { pbkdf2 } from "node:crypto";
 // Keep the Preview API deployment in sync with the admin diagnostic UI.
 const COOKIE = "kv_admin_session";
 const SESSION_SECONDS = 8 * 60 * 60;
@@ -26,15 +25,6 @@ function safeEqual(a, b) {
 async function hmac(value, secret) {
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(value)));
-}
-async function passwordHash(password, salt) {
-  // Use asynchronous Node.js PBKDF2; synchronous crypto is not supported
-  // consistently in the Workers runtime.
-  const derived = await new Promise((resolve, reject) => {
-    pbkdf2(String(password), Buffer.from(fromB64url(salt)), 310000, 32, "sha256",
-      (error, key) => error ? reject(error) : resolve(key));
-  });
-  return Buffer.from(derived).toString("base64url");
 }
 function cookieValue(request) {
   const raw = request.headers.get("cookie") || "";
@@ -96,6 +86,12 @@ async function handle(request, env) {
     const row = await env.DB.prepare("SELECT COUNT(*) AS total FROM admin_users").first();
     return json({ setupRequired: Number(row?.total || 0) === 0 });
   }
+  if (path === "/api/admin/login-salt" && method === "GET") {
+    const email = String(url.searchParams.get("email") || "").trim().toLowerCase();
+    if (!email || email !== String(env.ADMIN_EMAIL || "").trim().toLowerCase()) return json({ error: "Invalid email." }, 404);
+    const admin = await env.DB.prepare("SELECT password_salt FROM admin_users WHERE email=?").bind(email).first();
+    return admin ? json({ salt: admin.password_salt }) : json({ error: "Admin account not found." }, 404);
+  }
   if (path === "/api/admin/setup" && method === "POST") {
     if (!isSameOrigin(request)) return json({ error: "Origin rejected." }, 403);
     let setupStage = "read_input";
@@ -110,11 +106,10 @@ async function handle(request, env) {
       const password = String(input?.password || "");
       if (email !== String(env.ADMIN_EMAIL).trim().toLowerCase()) return json({ error: "Use the authorized admin email." }, 400);
       if (password.length < 12 || password.length > 128) return json({ error: "Password must be 12 to 128 characters." }, 400);
-      setupStage = "generate_salt";
-      const saltBytes = crypto.getRandomValues(new Uint8Array(16));
-      const salt = b64url(saltBytes);
-      setupStage = "derive_password_hash";
-      const hash = await passwordHash(password, salt);
+      setupStage = "validate_client_hash";
+      const salt = String(input?.salt || "");
+      const hash = String(input?.passwordHash || "");
+      if (!/^[A-Za-z0-9_-]{20,30}$/.test(salt) || !/^[A-Za-z0-9_-]{40,50}$/.test(hash)) return json({ error: "Password security data invalid. Please retry." }, 400);
       setupStage = "save_admin_to_database";
       await env.DB.prepare("INSERT INTO admin_users (email,password_hash,password_salt) VALUES (?,?,?)").bind(email, hash, salt).run();
       setupStage = "create_login_session";
@@ -136,8 +131,9 @@ async function handle(request, env) {
     const attempt = await env.DB.prepare("SELECT attempts,locked_until FROM admin_login_attempts WHERE ip_hash=?").bind(ipHash).first();
     if (attempt && Number(attempt.locked_until) > now) return json({ error: "Too many attempts. Please wait 15 minutes." }, 429);
     const admin = await env.DB.prepare("SELECT * FROM admin_users WHERE email=?").bind(email).first();
+    const submittedHash = String(input?.passwordHash || "");
     const valid = admin && email === String(env.ADMIN_EMAIL || "").toLowerCase() &&
-      safeEqual(await passwordHash(String(input?.password || ""), admin.password_salt), admin.password_hash);
+      /^[A-Za-z0-9_-]{40,50}$/.test(submittedHash) && safeEqual(submittedHash, admin.password_hash);
     if (!valid) {
       const count = Number(attempt?.attempts || 0) + 1;
       const locked = count >= 6 ? now + 900 : 0;
