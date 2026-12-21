@@ -92,21 +92,32 @@ async function handle(request, env) {
   }
   if (path === "/api/admin/setup" && method === "POST") {
     if (!isSameOrigin(request)) return json({ error: "Origin rejected." }, 403);
-    const input = await bodyJson(request);
-    const total = await env.DB.prepare("SELECT COUNT(*) AS total FROM admin_users").first();
-    if (Number(total?.total || 0) !== 0) return json({ error: "Admin setup has already been completed." }, 409);
-    if (!env.SESSION_SECRET) return json({ error: "Admin session secret is not configured." }, 503);
-    if (!env.ADMIN_EMAIL || !env.ADMIN_SETUP_TOKEN || !safeEqual(input?.setupToken, env.ADMIN_SETUP_TOKEN)) return json({ error: "Setup code is incorrect." }, 403);
-    const email = String(input?.email || "").trim().toLowerCase();
-    const password = String(input?.password || "");
-    if (email !== String(env.ADMIN_EMAIL).trim().toLowerCase()) return json({ error: "Use the authorized admin email." }, 400);
-    if (password.length < 12 || password.length > 128) return json({ error: "Password must be 12 to 128 characters." }, 400);
-    const saltBytes = crypto.getRandomValues(new Uint8Array(16));
-    const salt = b64url(saltBytes);
-    const hash = await passwordHash(password, salt);
-    await env.DB.prepare("INSERT INTO admin_users (email,password_hash,password_salt) VALUES (?,?,?)").bind(email, hash, salt).run();
-    const session = await makeSession(email, env.SESSION_SECRET);
-    return json({ ok: true, email }, 200, { "set-cookie": cookieHeader(session) });
+    let setupStage = "read_input";
+    try {
+      const input = await bodyJson(request);
+      setupStage = "check_database";
+      const total = await env.DB.prepare("SELECT COUNT(*) AS total FROM admin_users").first();
+      if (Number(total?.total || 0) !== 0) return json({ error: "Admin setup has already been completed." }, 409);
+      if (!env.SESSION_SECRET) return json({ error: "Admin session secret is not configured." }, 503);
+      if (!env.ADMIN_EMAIL || !env.ADMIN_SETUP_TOKEN || !safeEqual(input?.setupToken, env.ADMIN_SETUP_TOKEN)) return json({ error: "Setup code is incorrect." }, 403);
+      const email = String(input?.email || "").trim().toLowerCase();
+      const password = String(input?.password || "");
+      if (email !== String(env.ADMIN_EMAIL).trim().toLowerCase()) return json({ error: "Use the authorized admin email." }, 400);
+      if (password.length < 12 || password.length > 128) return json({ error: "Password must be 12 to 128 characters." }, 400);
+      setupStage = "generate_salt";
+      const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+      const salt = b64url(saltBytes);
+      setupStage = "derive_password_hash";
+      const hash = await passwordHash(password, salt);
+      setupStage = "save_admin_to_database";
+      await env.DB.prepare("INSERT INTO admin_users (email,password_hash,password_salt) VALUES (?,?,?)").bind(email, hash, salt).run();
+      setupStage = "create_login_session";
+      const session = await makeSession(email, env.SESSION_SECRET);
+      return json({ ok: true, email }, 200, { "set-cookie": cookieHeader(session) });
+    } catch (error) {
+      console.error("Kick Vibes admin setup failed", setupStage, error?.name || "Error");
+      return json({ error: "Admin setup failed.", diagnostic: setupStage + ":" + (error?.name || "UnknownError") }, 500);
+    }
   }
   if (path === "/api/admin/login" && method === "POST") {
     if (!isSameOrigin(request)) return json({ error: "Origin rejected." }, 403);
