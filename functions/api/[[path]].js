@@ -103,9 +103,7 @@ async function handle(request, env) {
       if (!env.SESSION_SECRET) return json({ error: "Admin session secret is not configured." }, 503);
       if (!env.ADMIN_EMAIL || !env.ADMIN_SETUP_TOKEN || !safeEqual(input?.setupToken, env.ADMIN_SETUP_TOKEN)) return json({ error: "Setup code is incorrect." }, 403);
       const email = String(input?.email || "").trim().toLowerCase();
-      const password = String(input?.password || "");
       if (email !== String(env.ADMIN_EMAIL).trim().toLowerCase()) return json({ error: "Use the authorized admin email." }, 400);
-      if (password.length < 12 || password.length > 128) return json({ error: "Password must be 12 to 128 characters." }, 400);
       setupStage = "validate_client_hash";
       const salt = String(input?.salt || "");
       const hash = String(input?.passwordHash || "");
