@@ -1,4 +1,4 @@
-import { pbkdf2Sync } from "node:crypto";
+import { pbkdf2 } from "node:crypto";
 // Keep the Preview API deployment in sync with the admin diagnostic UI.
 const COOKIE = "kv_admin_session";
 const SESSION_SECONDS = 8 * 60 * 60;
@@ -28,10 +28,13 @@ async function hmac(value, secret) {
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(value)));
 }
 async function passwordHash(password, salt) {
-  // Use Cloudflare Workers' native Node.js crypto PBKDF2 implementation.
-  // 310,000 iterations of PBKDF2-HMAC-SHA256, 256-bit output.
-  const derived = pbkdf2Sync(String(password), Buffer.from(fromB64url(salt)), 310000, 32, "sha256");
-  return derived.toString("base64url");
+  // Use asynchronous Node.js PBKDF2; synchronous crypto is not supported
+  // consistently in the Workers runtime.
+  const derived = await new Promise((resolve, reject) => {
+    pbkdf2(String(password), Buffer.from(fromB64url(salt)), 310000, 32, "sha256",
+      (error, key) => error ? reject(error) : resolve(key));
+  });
+  return Buffer.from(derived).toString("base64url");
 }
 function cookieValue(request) {
   const raw = request.headers.get("cookie") || "";
