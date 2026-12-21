@@ -25,3 +25,6 @@ Run the command twice to get two different values. Use one for each secret. Neve
 Save the variables and trigger a new preview deployment. Then open `/admin/`, complete the one-time setup using the value saved as `ADMIN_SETUP_TOKEN`, and create a password of at least 12 characters. The setup code is only accepted while no admin account exists.
 
 **Important:** Do not add these secrets to Production until the preview has been tested and the production rollout is explicitly approved.
+
+
+<!-- Preview deployment refresh after admin auth hashing update. -->
