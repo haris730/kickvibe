@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const api = async (path, options={}) => {
  const response = await fetch(path,{credentials:"same-origin",headers:{"content-type":"application/json",...(options.headers||{})},...options});
  const data = await response.json().catch(()=>({}));
- if(!response.ok) throw new Error(data.error || "Request failed");
+ if(!response.ok) throw new Error((data.error || "Request failed") + (data.diagnostic ? " (" + data.diagnostic + ")" : ""));
  return data;
 };
 function message(text, bad=false){$("authMessage").textContent=text;$("authMessage").className=bad?"notice error":"notice";}
