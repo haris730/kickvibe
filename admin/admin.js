@@ -10,7 +10,7 @@ async function derivePasswordHash(password, salt) {
  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt:decodeB64url(salt),iterations:310000,hash:"SHA-256"},key,256);
  return encodeB64url(new Uint8Array(bits));
 }
-function encodeB64url(bytes){let s="";for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/g,"");}
+function encodeB64url(bytes){let s="";for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");}
 function decodeB64url(value){const b=value.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(b+"=".repeat((4-b.length%4)%4)),c=>c.charCodeAt(0));}
 function message(text, bad=false){$("authMessage").textContent=text;$("authMessage").className=bad?"notice error":"notice";}
 function showAuth(setup=false){$("authView").hidden=false;$("appView").hidden=true;$("loginForm").hidden=setup;$("setupForm").hidden=!setup;$("authTitle").textContent=setup?"Create Admin Account":"Admin Login";$("authHint").textContent=setup?"First-time setup. This can only be done once.":"Sign in to manage your products and inventory.";}
