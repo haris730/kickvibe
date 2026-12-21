@@ -28,3 +28,5 @@ Save the variables and trigger a new preview deployment. Then open `/admin/`, co
 
 
 <!-- Preview deployment refresh after admin auth hashing update. -->
+
+<!-- Trigger branch preview after path filter reset. -->
