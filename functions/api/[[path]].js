@@ -185,8 +185,12 @@ async function handle(request, env) {
       });
       const result = await uploaded.json().catch(() => ({}));
       if (!uploaded.ok) {
-        console.error("Kick Vibes image upload failed", uploaded.status, result?.message || "GitHub API error");
-        return json({ error: uploaded.status === 401 || uploaded.status === 403 ? "GitHub token ya uski Contents permission check karein." : "Image upload nahi ho saki. Dobara try karein." }, 502);
+        const githubMessage = String(result?.message || "GitHub API error").slice(0, 180);
+        console.error("Kick Vibes image upload failed", uploaded.status, githubMessage);
+        return json({
+          error: uploaded.status === 401 || uploaded.status === 403 ? "GitHub ne upload permission reject ki." : "GitHub par image upload nahi ho saki.",
+          diagnostic: "GitHub HTTP " + uploaded.status + ": " + githubMessage
+        }, 502);
       }
       return json({ ok: true, url: "https://raw.githubusercontent.com/haris730/kickvibe/product-images/uploads/products/" + filename, name: filename }, 201);
     }
