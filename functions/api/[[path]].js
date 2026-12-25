@@ -208,8 +208,6 @@ async function handle(request, env) {
           diagnostic
         }, 502);
       }
-      let result = {};
-      try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
       return json({ ok: true, url: "https://raw.githubusercontent.com/haris730/kickvibe/product-images/uploads/products/" + filename, name: filename }, 201);
     }
 
