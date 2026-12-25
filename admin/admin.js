@@ -38,7 +38,7 @@ $("uploadImagesBtn").onclick=async()=>{
    const form=new FormData();form.append("file",file);
    const response=await fetch("/api/admin/upload",{method:"POST",credentials:"same-origin",body:form});
    const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error||"Image upload failed.");
+   if(!response.ok)throw new Error((data.error||"Image upload failed.")+(data.diagnostic?" ("+data.diagnostic+")":""));
    existing.push(data.url);added++;
    $("images").value=existing.join("\n");
   }
