@@ -177,6 +177,7 @@ async function handle(request, env) {
         method: "PUT",
         headers: {
           "authorization": "Bearer " + env.GITHUB_TOKEN,
+          "User-Agent": "KickVibes-Image-Upload",
           "accept": "application/vnd.github+json",
           "content-type": "application/json",
           "x-github-api-version": "2022-11-28"
