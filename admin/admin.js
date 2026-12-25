@@ -52,3 +52,20 @@ $("newProductBtn").onclick=()=>edit();$("closeEditor").onclick=$("cancelEdit").o
 $("productList").addEventListener("click",async e=>{const id=e.target.dataset.id;if(!id)return;const p=products.find(x=>x.id===id);if(e.target.classList.contains("edit"))edit(p);if(e.target.classList.contains("delete")&&confirm("Is product ko permanently delete karna hai?")){try{await api("/api/admin/products/"+encodeURIComponent(id),{method:"DELETE",body:"{}"});await loadProducts();}catch(err){alert(err.message);}}});
 $("productForm").addEventListener("submit",async e=>{e.preventDefault();const id=$("productId").value;const p={id:id||undefined,name:$("name").value.trim(),price:Number($("price").value),oldPrice:$("oldPrice").value?Number($("oldPrice").value):null,category:$("category").value,gender:$("gender").value,sizes:$("sizes").value.split(",").map(x=>x.trim()).filter(Boolean),stock:Number($("stock").value)||0,badge:$("badge").value.trim(),images:$("images").value.split("\n").map(x=>x.trim()).filter(Boolean),desc:$("desc").value.trim(),published:$("published").checked};try{await api(id?"/api/admin/products/"+encodeURIComponent(id):"/api/admin/products",{method:id?"PUT":"POST",body:JSON.stringify(p)});$("editor").hidden=true;await loadProducts();alert("Product save ho gaya.");}catch(err){alert(err.message);}});
 check();
+\n// Show selected product images beside the file picker before uploading.
+let previewObjectUrls=[];
+$("imageFiles").addEventListener("change",()=>{
+ const preview=$("imagePreview");
+ previewObjectUrls.forEach(url=>URL.revokeObjectURL(url));
+ previewObjectUrls=[];
+ preview.innerHTML="";
+ const files=Array.from($("imageFiles").files||[]);
+ if(!files.length){preview.innerHTML="<span>Image preview yahan nazar aayega</span>";return;}
+ files.forEach((file,index)=>{
+  const url=URL.createObjectURL(file);previewObjectUrls.push(url);
+  const img=document.createElement("img");
+  img.src=url;img.alt="Selected product image "+(index+1);
+  if(files.length>1)img.className="preview-tile";
+  preview.appendChild(img);
+ });
+});
