@@ -183,15 +183,33 @@ async function handle(request, env) {
         },
         body: JSON.stringify({ message: "Upload product image " + filename, content, branch: "product-images" })
       });
-      const result = await uploaded.json().catch(() => ({}));
+      const responseText = await uploaded.text();
+      let result = {};
+      try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
       if (!uploaded.ok) {
-        const githubMessage = String(result?.message || "GitHub API error").slice(0, 180);
-        console.error("Kick Vibes image upload failed", uploaded.status, githubMessage);
+        const githubMessage = String(
+          result?.message ||
+          responseText ||
+          uploaded.statusText ||
+          "GitHub returned an empty error response"
+        ).replace(/\s+/g, " ").slice(0, 240);
+        const githubErrors = Array.isArray(result?.errors)
+          ? result.errors.map(item => typeof item === "string" ? item : [item?.resource, item?.field, item?.code].filter(Boolean).join(" ")).filter(Boolean).join("; ").slice(0, 180)
+          : "";
+        const rateLimit = uploaded.headers.get("x-ratelimit-remaining");
+        const diagnostic = [
+          "GitHub HTTP " + uploaded.status + ": " + githubMessage,
+          githubErrors ? "Details: " + githubErrors : "",
+          rateLimit !== null ? "API requests remaining: " + rateLimit : ""
+        ].filter(Boolean).join(" | ");
+        console.error("Kick Vibes image upload failed", uploaded.status, githubMessage, githubErrors);
         return json({
           error: uploaded.status === 401 || uploaded.status === 403 ? "GitHub ne upload permission reject ki." : "GitHub par image upload nahi ho saki.",
-          diagnostic: "GitHub HTTP " + uploaded.status + ": " + githubMessage
+          diagnostic
         }, 502);
       }
+      let result = {};
+      try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
       return json({ ok: true, url: "https://raw.githubusercontent.com/haris730/kickvibe/product-images/uploads/products/" + filename, name: filename }, 201);
     }
 
